@@ -24,51 +24,11 @@ const values = [
   },
 ];
 
-// Team Members (placeholder - replace with real team data)
-const team = [
-  {
-    name: 'Team Member Name',
-    role: 'Founder & CEO',
-    bio: 'With over 20 years in sport aviation, leads the team with a passion for connecting pilots with their perfect aircraft.',
-    image: '/images/team/placeholder.jpg',
-  },
-  {
-    name: 'Team Member Name',
-    role: 'Sales Director',
-    bio: 'A certified flight instructor and aviation enthusiast who helps customers find the right aircraft for their needs.',
-    image: '/images/team/placeholder.jpg',
-  },
-  {
-    name: 'Team Member Name',
-    role: 'Service Manager',
-    bio: 'Factory-trained technician ensuring every aircraft meets the highest standards of safety and performance.',
-    image: '/images/team/placeholder.jpg',
-  },
-];
+// Team members: add real names, roles, bios and photos to show the Meet Our Team section.
+const team: { name: string; role: string; bio: string; image: string }[] = [];
 
-// Timeline/History milestones (placeholder - replace with real history)
-const milestones = [
-  {
-    year: '2010',
-    title: 'Company Founded',
-    description: 'US Sport Planes was established with a mission to make sport aviation accessible to everyone.',
-  },
-  {
-    year: '2015',
-    title: 'Expanded Services',
-    description: 'Added flight training and maintenance services to provide complete support for our customers.',
-  },
-  {
-    year: '2020',
-    title: 'New Partnerships',
-    description: 'Became authorized dealers for leading sport aircraft manufacturers.',
-  },
-  {
-    year: 'Today',
-    title: 'Growing Community',
-    description: 'Serving hundreds of pilots across the country with sales, training, and service.',
-  },
-];
+// Company history: add real milestones to show the Our Journey section.
+const milestones: { year: string; title: string; description: string }[] = [];
 ---
 
 <Layout
@@ -92,8 +52,8 @@ const milestones = [
             From first-time buyers to seasoned aviators, we're here to guide your journey.
           </p>
           <div class="flex flex-wrap gap-4">
-            <a href="#team" class="btn-primary">
-              Meet the Team
+            <a href="#story" class="btn-primary">
+              Our Story
             </a>
             <a href="/aircraft-for-sale" class="btn-secondary">
               View Aircraft
@@ -172,6 +132,7 @@ const milestones = [
   </Section>
 
   <!-- Company History/Timeline Section -->
+  {milestones.length > 0 && (
   <Section
     id="history"
     title="Our Journey"
@@ -201,8 +162,10 @@ const milestones = [
       </div>
     </div>
   </Section>
+  )}
 
   <!-- Team Section -->
+  {team.length > 0 && (
   <Section
     id="team"
     title="Meet Our Team"
@@ -227,6 +190,7 @@ const milestones = [
       ))}
     </div>
   </Section>
+  )}
 
   <!-- CTA Section -->
   <Section

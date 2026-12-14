@@ -283,6 +283,15 @@ const subjectOptions = [
     }
   }
 
+  // Pre-select subject from a link like /contact?subject=sale
+  const subjectParam = urlParams.get('subject');
+  if (subjectParam && !aircraftParam) {
+    const subjectField = document.getElementById('subject') as HTMLSelectElement;
+    if (subjectField && [...subjectField.options].some((o) => o.value === subjectParam)) {
+      subjectField.value = subjectParam;
+    }
+  }
+
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
 

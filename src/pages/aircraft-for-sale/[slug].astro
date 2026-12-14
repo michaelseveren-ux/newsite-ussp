@@ -1,225 +1,296 @@
 ---
+import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Navigation from '../../components/Navigation.astro';
 import Footer from '../../components/Footer.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
-import PriceDisplay from '../../components/PriceDisplay.astro';
 import AircraftGallery from '../../components/AircraftGallery.astro';
-import AircraftSpecs from '../../components/AircraftSpecs.astro';
-import { getAllAircraft, getAircraftBySlug } from '../../data/aircraft';
-import type { AircraftType } from '../../types/aircraft';
 
 export async function getStaticPaths() {
-  const aircraft = await getAllAircraft();
-  return aircraft.map((plane) => ({
-    params: { slug: plane.slug },
-  }));
+  const entries = await getCollection('aircraft', (e) => !e.data.hidden);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
-const { slug } = Astro.params;
-const aircraft = await getAircraftBySlug(slug);
+const { entry } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
 
-if (!aircraft) {
-  return Astro.redirect('/aircraft-for-sale');
-}
+const images = d.images.map((img) => ({ url: img.src, alt: img.alt, caption: img.caption }));
+const cover = images[0];
+const feature = images.find((img, i) => i > 0 && img.caption) ?? images.find((img) => img.caption);
 
-const typeLabels: Record<AircraftType, string> = {
-  'light-sport': 'Light Sport',
-  experimental: 'Experimental',
-  ultralight: 'Ultralight',
-  amphibious: 'Amphibious',
-  gyroplane: 'Gyroplane',
-};
+const priceText = d.price ? `$${d.price.toLocaleString('en-US')}` : 'Call for price';
+
+const stats = [
+  { value: d.stats.totalTime != null ? `${d.stats.totalTime.toLocaleString('en-US')} hrs` : undefined, label: 'Total Time' },
+  { value: d.stats.engineTime != null ? `${d.stats.engineTime.toLocaleString('en-US')} hrs` : undefined, label: 'Engine' },
+  { value: d.stats.lastAnnual, label: 'Last Annual Inspection' },
+  { value: d.stats.usefulLoad, label: 'Useful Load' },
+  { value: d.stats.fuelBurn, label: 'Fuel Burn' },
+  { value: d.stats.location, label: 'Location' },
+].filter((s) => s.value);
+
+// YouTube link -> embed URL
+const videoId = d.video?.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
+
+const promises = [
+  {
+    title: 'Factory-Authorized Importer',
+    text: 'US Sport Planes is the factory-authorized Jabiru importer for the Americas.',
+  },
+  {
+    title: 'Pre-Purchase Evaluations',
+    text: 'Bring your own mechanic or have us inspect the aircraft before you buy.',
+  },
+  {
+    title: 'Support After the Sale',
+    text: 'Parts, maintenance and a U.S. owner community of 350+ Jabiru pilots.',
+  },
+];
+
+const isSold = d.status === 'sold';
 ---
 
-<Layout
-  title={`${aircraft.title} | US Sport Planes`}
-  description={aircraft.shortDescription}
->
+<Layout title={`${d.title} | US Sport Planes`} description={d.summary}>
   <Navigation transparent={false} />
 
-  <!-- Breadcrumb -->
-  <section class="pt-24 pb-4 bg-gray-50 border-b border-gray-200">
+  <!-- Hero -->
+  <section class="bg-primary-900 pt-28 pb-12 lg:pb-16">
     <div class="container-custom">
-      <nav class="flex items-center text-sm text-gray-500">
-        <a href="/" class="hover:text-primary-900 transition-colors">Home</a>
-        <svg class="w-4 h-4 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
-        <a href="/aircraft-for-sale" class="hover:text-primary-900 transition-colors">Aircraft Inventory</a>
-        <svg class="w-4 h-4 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
-        <span class="text-primary-900 font-medium">{aircraft.title}</span>
+      <nav class="flex items-center text-sm text-white/60 mb-6">
+        <a href="/aircraft-for-sale" class="hover:text-gold-400 transition-colors">Aircraft Inventory</a>
+        <span class="mx-2">/</span>
+        <span class="text-white/90">{d.registration ?? d.title}</span>
       </nav>
-    </div>
-  </section>
-
-  <!-- Main Content -->
-  <section class="py-8 bg-gray-50">
-    <div class="container-custom">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Left Column: Gallery and Details -->
-        <div class="lg:col-span-2 space-y-8">
-          <!-- Gallery -->
-          <div class="bg-white rounded-xl shadow-md p-6">
-            <AircraftGallery images={aircraft.images} title={aircraft.title} />
-          </div>
-
-          <!-- Description -->
-          <div class="bg-white rounded-xl shadow-md p-6">
-            <h2 class="text-2xl font-bold text-primary-900 mb-4">Description</h2>
-            <div class="prose prose-gray max-w-none">
-              {aircraft.fullDescription.split('\n\n').map((paragraph) => (
-                <p class="text-gray-700 mb-4 last:mb-0">{paragraph}</p>
-              ))}
-            </div>
-          </div>
-
-          <!-- Features -->
-          {aircraft.features.length > 0 && (
-            <div class="bg-white rounded-xl shadow-md p-6">
-              <h2 class="text-2xl font-bold text-primary-900 mb-4">Features & Equipment</h2>
-              <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {aircraft.features.map((feature) => (
-                  <li class="flex items-start gap-2">
-                    <svg class="w-5 h-5 text-accent-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span class="text-gray-700">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <!-- Specifications -->
-          <div class="bg-white rounded-xl shadow-md p-6">
-            <h2 class="text-2xl font-bold text-primary-900 mb-6">Specifications</h2>
-            <AircraftSpecs
-              specs={aircraft.specs}
-              totalTime={aircraft.totalTime}
-              engineTime={aircraft.engineTime}
-              propTime={aircraft.propTime}
-            />
-          </div>
-
-          <!-- History -->
-          {aircraft.history && (
-            <div class="bg-white rounded-xl shadow-md p-6">
-              <h2 class="text-2xl font-bold text-primary-900 mb-4">History & Maintenance</h2>
-              <p class="text-gray-700">{aircraft.history}</p>
-            </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div>
+          <div class="mb-4"><StatusBadge status={d.status} size="md" /></div>
+          <h1 class="text-4xl md:text-5xl font-bold text-white mb-4 leading-tight">{d.title}</h1>
+          <p class="text-lg text-white/80 mb-6 leading-relaxed">{d.summary}</p>
+          <p class="text-4xl font-heading font-semibold text-gold-400 mb-8">{isSold ? 'Sold' : priceText}</p>
+          {!isSold && (
+            <>
+              <div class="flex flex-wrap gap-4 mb-4">
+                <a href="#inquire" class="btn-primary" data-request="">Inquire with a Representative</a>
+                <a href="#inquire" class="btn-secondary" data-request="logbook">Request the Logbooks</a>
+              </div>
+              <p class="text-sm text-white/60">Financing available · Pre-purchase evaluations welcome</p>
+            </>
           )}
         </div>
-
-        <!-- Right Column: Summary Card -->
-        <div class="lg:col-span-1">
-          <div class="bg-white rounded-xl shadow-md p-6 sticky top-24">
-            <!-- Status -->
-            <div class="mb-4">
-              <StatusBadge status={aircraft.status} size="md" />
-            </div>
-
-            <!-- Title -->
-            <h1 class="text-2xl font-bold text-primary-900 mb-2">
-              {aircraft.title}
-            </h1>
-
-            <!-- Type -->
-            <p class="text-gray-600 mb-4">
-              {typeLabels[aircraft.type]}
-            </p>
-
-            <!-- Price -->
-            <div class="mb-6 pb-6 border-b border-gray-200">
-              <PriceDisplay price={aircraft.price} size="lg" showLabel />
-            </div>
-
-            <!-- Quick Specs -->
-            <div class="space-y-3 mb-6 pb-6 border-b border-gray-200">
-              <div class="flex justify-between">
-                <span class="text-gray-600">Year</span>
-                <span class="font-medium text-primary-900">{aircraft.year}</span>
-              </div>
-              {aircraft.registration && (
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Registration</span>
-                  <span class="font-medium text-primary-900">{aircraft.registration}</span>
-                </div>
-              )}
-              {aircraft.totalTime && (
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Total Time</span>
-                  <span class="font-medium text-primary-900">{aircraft.totalTime.toLocaleString()} hrs</span>
-                </div>
-              )}
-              {aircraft.specs.engine && (
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Engine</span>
-                  <span class="font-medium text-primary-900">{aircraft.specs.engine}</span>
-                </div>
-              )}
-              {aircraft.specs.cruiseSpeed && (
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Cruise Speed</span>
-                  <span class="font-medium text-primary-900">{aircraft.specs.cruiseSpeed}</span>
-                </div>
-              )}
-            </div>
-
-            <!-- CTA Buttons -->
-            <div class="space-y-3">
-              <a
-                href={`/contact?aircraft=${encodeURIComponent(aircraft.title)}`}
-                class="btn-primary w-full text-center"
-              >
-                Inquire About This Aircraft
-              </a>
-              <a
-                href="tel:+1234567890"
-                class="btn-outline w-full text-center"
-              >
-                Call (123) 456-7890
-              </a>
-            </div>
-
-            <!-- Share -->
-            <div class="mt-6 pt-6 border-t border-gray-200">
-              <p class="text-sm text-gray-500 mb-2">Share this aircraft:</p>
-              <div class="flex gap-2">
-                <button
-                  type="button"
-                  class="p-2 text-gray-400 hover:text-primary-900 transition-colors"
-                  onclick={`navigator.clipboard.writeText(window.location.href); alert('Link copied!')`}
-                  aria-label="Copy link"
-                >
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                </button>
-              </div>
-            </div>
+        {cover && (
+          <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-primary-800">
+            <img src={cover.url} alt={cover.alt} class="w-full h-full object-cover" />
           </div>
-        </div>
+        )}
       </div>
     </div>
   </section>
 
-  <!-- Back to Inventory -->
+  <!-- Key stats -->
+  {stats.length > 0 && (
+    <section class="bg-white border-b border-gray-200">
+      <div class="container-custom py-8">
+        <dl class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 text-center">
+          {stats.map((s) => (
+            <div class="flex flex-col-reverse">
+              <dt class=" text-xs uppercase tracking-wider text-gray-500 mt-1">{s.label}</dt>
+              <dd class="text-2xl font-heading font-semibold text-primary-900">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )}
+
+  <!-- Why this one -->
+  <section class="py-16 bg-white">
+    <div class="container-custom grid grid-cols-1 lg:grid-cols-5 gap-10 items-start">
+      <div class="lg:col-span-3">
+        <h2 class="text-3xl font-bold text-primary-900 mb-6">Why This One</h2>
+        <div class="listing-copy space-y-4 text-lg text-gray-700 leading-relaxed">
+          <Content />
+        </div>
+      </div>
+      {feature && (
+        <figure class="lg:col-span-2">
+          <img src={feature.url} alt={feature.alt} class="w-full rounded-xl shadow-md" loading="lazy" />
+          <figcaption class="text-sm text-gray-500 mt-2">{feature.caption}</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+
+  <!-- Specifications -->
+  {d.specs.length > 0 && (
+    <section class="py-16 bg-gray-50">
+      <div class="container-custom">
+        <h2 class="text-3xl font-bold text-primary-900 mb-8">Specifications</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {d.specs.map((group) => (
+            <div class="bg-white rounded-xl shadow-sm p-6">
+              <h3 class="text-lg font-semibold text-primary-900 mb-3 pb-2 border-b border-gray-200">{group.group}</h3>
+              <ul class="space-y-2">
+                {group.items.map((item) => (
+                  <li class="flex gap-2 text-gray-700">
+                    <span class="text-accent-500 mt-1.5 w-1.5 h-1.5 rounded-full bg-accent-500 flex-shrink-0"></span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Photos -->
+  {images.length > 1 && (
+    <section class="py-16 bg-white">
+      <div class="container-custom">
+        <h2 class="text-3xl font-bold text-primary-900 mb-2">Photos</h2>
+        <p class="text-gray-500 mb-8">Exterior, panel and cabin</p>
+        <div class="max-w-4xl"><AircraftGallery images={images} title={d.title} /></div>
+      </div>
+    </section>
+  )}
+
+  <!-- Walkaround video -->
+  {videoId && (
+    <section class="py-16 bg-gray-50">
+      <div class="container-custom">
+        <h2 class="text-3xl font-bold text-primary-900 mb-8">Walkaround Video</h2>
+        <div class="max-w-4xl aspect-video rounded-xl overflow-hidden shadow-md">
+          <iframe
+            class="w-full h-full"
+            src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+            title={`${d.title} walkaround video`}
+            loading="lazy"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Promises -->
+  <section class="py-12 bg-paper">
+    <div class="container-custom grid grid-cols-1 md:grid-cols-3 gap-6">
+      {promises.map((p) => (
+        <div>
+          <h3 class="text-lg font-semibold text-primary-900 mb-2">{p.title}</h3>
+          <p class="text-gray-600">{p.text}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Inquiry -->
+  {!isSold && (
+    <section id="inquire" class="py-16 bg-white scroll-mt-24">
+      <div class="container-custom grid grid-cols-1 lg:grid-cols-2 gap-12">
+        <div>
+          <h2 class="text-3xl font-bold text-primary-900 mb-4">Want to See It in Person?</h2>
+          <p class="text-lg text-gray-700 leading-relaxed mb-6">
+            Ask for the logbook PDF or the latest inspection report, send us your questions, or come see the
+            aircraft at Denton Enterprise Airport (KDTO). We can also help with financing and insurance.
+          </p>
+          <p class="text-gray-600">
+            Prefer to talk? Call <a href="tel:+12145026175" class="text-accent-600 font-medium hover:underline">(214) 502-6175</a>.
+          </p>
+        </div>
+
+        <div class="bg-gray-50 rounded-xl p-6 md:p-8">
+          <form id="inquiry-form" action="/api/contact" method="POST" class="space-y-4">
+            <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" />
+            <input type="hidden" name="subject" value="purchase" />
+            <input type="hidden" name="aircraft" value={d.title} />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="block">
+                <span class="block text-sm font-medium text-gray-700 mb-1">Name *</span>
+                <input name="name" required class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-700 focus:outline-none" />
+              </label>
+              <label class="block">
+                <span class="block text-sm font-medium text-gray-700 mb-1">Email *</span>
+                <input name="email" type="email" required class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-700 focus:outline-none" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="block text-sm font-medium text-gray-700 mb-1">Phone</span>
+              <input name="phone" type="tel" class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-700 focus:outline-none" />
+            </label>
+            <label class="block">
+              <span class="block text-sm font-medium text-gray-700 mb-1">What can we send you?</span>
+              <select id="inquiry-request" name="request" class="w-full rounded-lg border border-gray-300 px-4 py-2.5 bg-white focus:border-primary-700 focus:outline-none">
+                <option value="">Just have questions</option>
+                <option value="logbook">Logbook PDF</option>
+                <option value="inspection">Inspection Report</option>
+                <option value="visit">Schedule a Visit</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="block text-sm font-medium text-gray-700 mb-1">Message *</span>
+              <textarea name="message" rows="4" required class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-700 focus:outline-none">I'm interested in {d.title}.</textarea>
+            </label>
+            <button id="inquiry-submit" type="submit" class="btn-primary w-full">Send Inquiry</button>
+            <p id="inquiry-success" class="hidden text-green-700 font-medium">Thanks, we got it. We'll be in touch shortly.</p>
+            <p id="inquiry-error" class="hidden text-accent-600 font-medium">
+              Something went wrong. Please call (214) 502-6175 or email info@ussportplanes.com.
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+  )}
+
   <section class="py-8 bg-white border-t border-gray-200">
     <div class="container-custom">
-      <a
-        href="/aircraft-for-sale"
-        class="inline-flex items-center gap-2 text-primary-900 hover:text-accent-600 font-medium transition-colors"
-      >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-        </svg>
-        Back to All Aircraft
+      <a href="/aircraft-for-sale" class="inline-flex items-center gap-2 text-primary-900 hover:text-accent-600 font-medium transition-colors">
+        ← Back to All Aircraft
       </a>
     </div>
   </section>
 
   <Footer />
 </Layout>
+
+<style>
+  .listing-copy :global(p) { margin: 0 0 1rem; }
+</style>
+
+<script>
+  // "Request the Logbooks" pre-selects the logbook option
+  document.querySelectorAll<HTMLAnchorElement>('a[data-request]').forEach((a) => {
+    a.addEventListener('click', () => {
+      const select = document.getElementById('inquiry-request') as HTMLSelectElement | null;
+      if (select) select.value = a.dataset.request ?? '';
+    });
+  });
+
+  const form = document.getElementById('inquiry-form') as HTMLFormElement | null;
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = document.getElementById('inquiry-submit') as HTMLButtonElement;
+    const ok = document.getElementById('inquiry-success');
+    const err = document.getElementById('inquiry-error');
+    ok?.classList.add('hidden');
+    err?.classList.add('hidden');
+    button.disabled = true;
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        ok?.classList.remove('hidden');
+        form.reset();
+      } else {
+        err?.classList.remove('hidden');
+      }
+    } catch {
+      err?.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>

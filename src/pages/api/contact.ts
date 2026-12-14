@@ -17,6 +17,10 @@ const TO_EMAIL = import.meta.env.CONTACT_EMAIL || 'info@ussportplanes.com';
 // Sender email - use verified domain or Resend's default
 const FROM_EMAIL = import.meta.env.FROM_EMAIL || 'US Sport Planes <onboarding@resend.dev>';
 
+// Escape visitor input before putting it in the email's HTML
+const esc = (v: string) =>
+  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 export const POST: APIRoute = async ({ request }) => {
   try {
     const formData = await request.formData();
@@ -26,6 +30,13 @@ export const POST: APIRoute = async ({ request }) => {
     const phone = formData.get('phone')?.toString() || 'Not provided';
     const subject = formData.get('subject')?.toString();
     const message = formData.get('message')?.toString();
+    const aircraft = formData.get('aircraft')?.toString();
+    const requestLabels: Record<string, string> = {
+      logbook: 'Logbook PDF',
+      inspection: 'Inspection Report',
+      visit: 'Schedule a Visit',
+    };
+    const requested = requestLabels[formData.get('request')?.toString() ?? ''];
 
     // Honeypot check - if this field has a value, it's likely spam
     const honeypot = formData.get('_gotcha')?.toString();
@@ -61,16 +72,18 @@ export const POST: APIRoute = async ({ request }) => {
       from: FROM_EMAIL,
       to: TO_EMAIL,
       replyTo: email,
-      subject: `[Website] ${subjectLabel} from ${name}`,
+      subject: `[Website] ${subjectLabel}${aircraft ? ` – ${aircraft}` : ''} from ${name}`,
       html: `
         <h2>New Contact Form Submission</h2>
-        <p><strong>Name:</strong> ${name}</p>
-        <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
-        <p><strong>Phone:</strong> ${phone}</p>
-        <p><strong>Subject:</strong> ${subjectLabel}</p>
+        <p><strong>Name:</strong> ${esc(name)}</p>
+        <p><strong>Email:</strong> <a href="mailto:${esc(email)}">${esc(email)}</a></p>
+        <p><strong>Phone:</strong> ${esc(phone)}</p>
+        <p><strong>Subject:</strong> ${esc(subjectLabel)}</p>
+        ${aircraft ? `<p><strong>Aircraft:</strong> ${esc(aircraft)}</p>` : ''}
+        ${requested ? `<p><strong>Wants:</strong> ${requested}</p>` : ''}
         <hr />
         <h3>Message:</h3>
-        <p>${message.replace(/\n/g, '<br />')}</p>
+        <p>${esc(message).replace(/\n/g, '<br />')}</p>
       `,
       text: `
 New Contact Form Submission
@@ -79,7 +92,7 @@ Name: ${name}
 Email: ${email}
 Phone: ${phone}
 Subject: ${subjectLabel}
-
+${aircraft ? `Aircraft: ${aircraft}\n` : ''}${requested ? `Wants: ${requested}\n` : ''}
 Message:
 ${message}
       `,

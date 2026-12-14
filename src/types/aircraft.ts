@@ -1,5 +1,5 @@
 // Aircraft TypeScript interfaces
-// Ready for Sanity CMS integration - types will remain the same
+// Listings are Markdown files in src/content/aircraft (see src/content.config.ts)
 
 export type AircraftStatus = 'available' | 'pending' | 'sold';
 
@@ -82,6 +82,18 @@ export interface Aircraft {
   totalTime?: number; // in hours
   engineTime?: number;
   propTime?: number;
+
+  // Listing page extras
+  stats?: {
+    totalTime?: number;
+    engineTime?: number;
+    lastAnnual?: string;
+    usefulLoad?: string;
+    fuelBurn?: string;
+    location?: string;
+  };
+  specGroups?: { group: string; items: string[] }[];
+  video?: string;
 
   // Metadata
   featured?: boolean;

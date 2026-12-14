@@ -11,7 +11,7 @@ import IconLocation from '../components/icons/IconLocation.astro';
 import { getFeaturedAircraft } from '../data/aircraft';
 import BrandPartners from '../components/BrandPartners.astro';
 
-// Featured aircraft from Sanity (empty when nothing is listed)
+// Featured aircraft (listings with featured: true)
 const featuredAircraft = await getFeaturedAircraft();
 
 // Services Data

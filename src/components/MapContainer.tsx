@@ -26,6 +26,14 @@ const createIcon = (color: string) => {
 
 const serviceIcon = createIcon('#2563eb'); // Blue
 const schoolIcon = createIcon('#16a34a');  // Green
+const bothIcon = createIcon('#7c3aed');    // Purple: service and training
+
+const typeLabel: Record<LocationType, string> = {
+  'service-center': 'Service Center',
+  'flight-school': 'Flight Training',
+  both: 'Service & Flight Training',
+};
+const iconFor = (t: LocationType) => (t === 'service-center' ? serviceIcon : t === 'flight-school' ? schoolIcon : bothIcon);
 
 type FilterType = 'all' | LocationType;
 
@@ -39,7 +47,7 @@ export default function MapContainer() {
 
   const filteredLocations = locations.filter((location) => {
     if (filter === 'all') return true;
-    return location.type === filter;
+    return location.type === filter || location.type === 'both';
   });
 
   // Calculate center of all locations
@@ -89,7 +97,7 @@ export default function MapContainer() {
           }`}
         >
           <span className="inline-block w-3 h-3 bg-green-600 rounded-full mr-2"></span>
-          Flight Schools
+          Flight Training
         </button>
       </div>
 
@@ -109,15 +117,18 @@ export default function MapContainer() {
             <Marker
               key={location.id}
               position={[location.coordinates.lat, location.coordinates.lng]}
-              icon={location.type === 'service-center' ? serviceIcon : schoolIcon}
+              icon={iconFor(location.type)}
             >
               <Popup>
                 <div className="min-w-[200px]">
                   <h3 className="font-bold text-lg mb-1">{location.name}</h3>
                   <p className="text-xs text-gray-500 uppercase mb-2">
-                    {location.type === 'service-center' ? 'Service Center' : 'Flight School'}
+                    {typeLabel[location.type]}
                   </p>
                   <p className="text-sm text-gray-700 mb-2">{location.address}</p>
+                  {location.contact && (
+                    <p className="text-sm text-gray-700 mb-2"><span className="font-medium">Contact:</span> {location.contact}</p>
+                  )}
                   {location.description && (
                     <p className="text-sm text-gray-600 mb-2">{location.description}</p>
                   )}
@@ -166,7 +177,11 @@ export default function MapContainer() {
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-block w-4 h-4 bg-green-600 rounded-full"></span>
-          <span>Flight School ({locations.filter(l => l.type === 'flight-school').length})</span>
+          <span>Flight Training ({locations.filter(l => l.type === 'flight-school').length})</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-block w-4 h-4 bg-violet-600 rounded-full"></span>
+          <span>Both ({locations.filter(l => l.type === 'both').length})</span>
         </div>
       </div>
     </div>

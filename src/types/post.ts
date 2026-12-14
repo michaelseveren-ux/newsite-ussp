@@ -1,5 +1,5 @@
 // Post TypeScript interfaces
-// Ready for Sanity CMS integration - types will remain the same
+// Blog post types
 
 export type ContentType = 'article' | 'video';
 

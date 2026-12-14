@@ -1,4 +1,4 @@
-export type LocationType = 'service-center' | 'flight-school';
+export type LocationType = 'service-center' | 'flight-school' | 'both';
 
 export interface Location {
   id: string;
@@ -9,6 +9,7 @@ export interface Location {
     lng: number;
   };
   address: string;
+  contact?: string;
   phone?: string;
   email?: string;
   website?: string;

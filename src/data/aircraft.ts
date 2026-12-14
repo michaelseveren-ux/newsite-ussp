@@ -1,38 +1,52 @@
 /**
- * Aircraft data layer: uses Sanity CMS when SANITY_PROJECT_ID and SANITY_DATASET are set,
- * otherwise falls back to static data below.
+ * Pre-owned aircraft listings, read from the Markdown files in src/content/aircraft.
+ * Hidden listings are left out. Newest listings come first.
  */
 
-import {
-  isSanityConfigured,
-  fetchAllAircraftFromSanity,
-  fetchAircraftBySlugFromSanity,
-} from '../lib/sanity';
-import type { Aircraft, FeaturedAircraft } from '../types/aircraft';
-import type { AircraftType } from '../types/aircraft';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import type { Aircraft, AircraftType, FeaturedAircraft } from '../types/aircraft';
 
-export const aircraft: Aircraft[] = [
-  // Sample listings removed Dec 2026. Real listings come from Sanity; this list is only a fallback when Sanity is not configured.
-];
-
-async function getAircraftList(): Promise<Aircraft[]> {
-  if (isSanityConfigured()) {
-    try {
-      return await fetchAllAircraftFromSanity();
-    } catch (e) {
-      console.warn('Sanity fetch failed, using fallback aircraft data:', e);
-      return aircraft;
-    }
-  }
-  return aircraft;
+function toAircraft(entry: CollectionEntry<'aircraft'>): Aircraft {
+  const d = entry.data;
+  return {
+    slug: entry.id,
+    title: d.title,
+    manufacturer: d.manufacturer,
+    model: d.model,
+    year: d.year,
+    registration: d.registration,
+    serialNumber: d.serialNumber,
+    status: d.status,
+    type: d.type,
+    price: d.price,
+    shortDescription: d.summary,
+    fullDescription: entry.body ?? '',
+    features: [],
+    images: d.images.map((img) => ({ url: img.src, alt: img.alt, caption: img.caption })),
+    specs: {},
+    totalTime: d.stats.totalTime,
+    engineTime: d.stats.engineTime,
+    stats: d.stats,
+    specGroups: d.specs,
+    video: d.video,
+    featured: d.featured,
+    createdAt: d.listedDate.toISOString(),
+  };
 }
 
-/** Get all aircraft (from Sanity or static data). */
+async function getAircraftList(): Promise<Aircraft[]> {
+  const entries = await getCollection('aircraft', (e) => !e.data.hidden);
+  return entries
+    .sort((a, b) => b.data.listedDate.getTime() - a.data.listedDate.getTime())
+    .map(toAircraft);
+}
+
+/** All visible listings, newest first. */
 export async function getAllAircraft(): Promise<Aircraft[]> {
   return getAircraftList();
 }
 
-/** Get featured aircraft for homepage (from Sanity or static). */
+/** Up to three featured, unsold listings for the homepage. */
 export async function getFeaturedAircraft(): Promise<FeaturedAircraft[]> {
   const list = await getAircraftList();
   return list
@@ -49,26 +63,16 @@ export async function getFeaturedAircraft(): Promise<FeaturedAircraft[]> {
     }));
 }
 
-/** Get aircraft by slug (from Sanity or static). */
 export async function getAircraftBySlug(slug: string): Promise<Aircraft | undefined> {
-  if (isSanityConfigured()) {
-    try {
-      const doc = await fetchAircraftBySlugFromSanity(slug);
-      return doc ?? undefined;
-    } catch (e) {
-      console.warn('Sanity fetch by slug failed, falling back to static:', e);
-    }
-  }
-  return aircraft.find((a) => a.slug === slug);
+  const list = await getAircraftList();
+  return list.find((a) => a.slug === slug);
 }
 
-/** Get all unique manufacturers (from current data source). */
 export async function getManufacturers(): Promise<string[]> {
   const list = await getAircraftList();
   return [...new Set(list.map((a) => a.manufacturer))].sort();
 }
 
-/** Get all unique aircraft types (from current data source). */
 export async function getAircraftTypes(): Promise<AircraftType[]> {
   const list = await getAircraftList();
   return [...new Set(list.map((a) => a.type))];

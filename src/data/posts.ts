@@ -1,5 +1,5 @@
 // Blog posts data
-// This will be replaced by Sanity CMS queries later
+// Add posts to the array below
 
 import type { Post, PostCategory } from '../types/post';
 
